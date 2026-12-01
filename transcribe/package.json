@@ -1,0 +1,426 @@
+{
+  "name": "transcribe",
+  "displayName": "Transcribe",
+  "description": "Type a sample program in by hand, with each mistake pointed out as you make it. Python, JavaScript and p5.js, TypeScript, Rust, Go, Lua, Clojure and OCaml.",
+  "version": "0.2.0",
+  "publisher": "lukeconley",
+  "license": "UNLICENSED",
+  "private": true,
+  "engines": {
+    "vscode": "^1.100.0"
+  },
+  "categories": [
+    "Education"
+  ],
+  "main": "./dist/extension.js",
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "contributes": {
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "transcribe",
+          "title": "Transcribe",
+          "icon": "media/transcribe.svg"
+        }
+      ]
+    },
+    "views": {
+      "transcribe": [
+        {
+          "type": "webview",
+          "id": "transcribe.panel",
+          "name": "Transcribe"
+        }
+      ]
+    },
+    "commands": [
+      {
+        "command": "transcribe.chooseSample",
+        "title": "Choose a Sample",
+        "category": "Transcribe",
+        "icon": "$(list-unordered)"
+      },
+      {
+        "command": "transcribe.transcribeFile",
+        "title": "Transcribe This File",
+        "category": "Transcribe"
+      },
+      {
+        "command": "transcribe.restart",
+        "title": "Start Over",
+        "category": "Transcribe",
+        "icon": "$(discard)"
+      },
+      {
+        "command": "transcribe.openTyping",
+        "title": "Open the File You Type In",
+        "category": "Transcribe",
+        "icon": "$(go-to-file)"
+      },
+      {
+        "command": "transcribe.run",
+        "title": "Run the Program",
+        "category": "Transcribe",
+        "icon": "$(play)"
+      },
+      {
+        "command": "transcribe.switchFile",
+        "title": "Switch Between the Sample and Your Copy",
+        "category": "Transcribe",
+        "icon": "$(arrow-swap)"
+      },
+      {
+        "command": "transcribe.toggleAutocomplete",
+        "title": "Turn Autocomplete On or Off",
+        "category": "Transcribe"
+      },
+      {
+        "command": "transcribe.transcribeFolder",
+        "title": "Transcribe This Folder",
+        "category": "Transcribe"
+      },
+      {
+        "command": "transcribe.nextInQueue",
+        "title": "Next File in the Queue",
+        "category": "Transcribe",
+        "icon": "$(arrow-right)"
+      },
+      {
+        "command": "transcribe.previousInQueue",
+        "title": "Previous File in the Queue",
+        "category": "Transcribe",
+        "icon": "$(arrow-left)"
+      },
+      {
+        "command": "transcribe.pickFromQueue",
+        "title": "Go to a File in the Queue",
+        "category": "Transcribe"
+      },
+      {
+        "command": "transcribe.endQueue",
+        "title": "End the Queue",
+        "category": "Transcribe"
+      }
+    ],
+    "menus": {
+      "view/title": [
+        {
+          "command": "transcribe.openTyping",
+          "when": "view == transcribe.panel && transcribe.active",
+          "group": "navigation@1"
+        },
+        {
+          "command": "transcribe.restart",
+          "when": "view == transcribe.panel && transcribe.active",
+          "group": "navigation@2"
+        },
+        {
+          "command": "transcribe.chooseSample",
+          "when": "view == transcribe.panel && transcribe.active",
+          "group": "navigation@3"
+        },
+        {
+          "command": "transcribe.switchFile",
+          "when": "view == transcribe.panel && transcribe.active",
+          "group": "1_file@1"
+        },
+        {
+          "command": "transcribe.toggleAutocomplete",
+          "when": "view == transcribe.panel",
+          "group": "2_settings@1"
+        },
+        {
+          "command": "transcribe.pickFromQueue",
+          "when": "view == transcribe.panel && transcribe.queued",
+          "group": "1_file@2"
+        }
+      ],
+      "commandPalette": [
+        {
+          "command": "transcribe.restart",
+          "when": "transcribe.active"
+        },
+        {
+          "command": "transcribe.openTyping",
+          "when": "transcribe.active"
+        },
+        {
+          "command": "transcribe.run",
+          "when": "transcribe.active"
+        },
+        {
+          "command": "transcribe.transcribeFile",
+          "when": "resourceExtname in transcribe.extensions"
+        },
+        {
+          "command": "transcribe.switchFile",
+          "when": "transcribe.active"
+        },
+        {
+          "command": "transcribe.nextInQueue",
+          "when": "transcribe.queued"
+        },
+        {
+          "command": "transcribe.previousInQueue",
+          "when": "transcribe.queued"
+        },
+        {
+          "command": "transcribe.pickFromQueue",
+          "when": "transcribe.queued"
+        },
+        {
+          "command": "transcribe.endQueue",
+          "when": "transcribe.queued"
+        }
+      ],
+      "explorer/context": [
+        {
+          "command": "transcribe.transcribeFile",
+          "when": "resourceExtname in transcribe.extensions",
+          "group": "navigation@90"
+        },
+        {
+          "command": "transcribe.transcribeFolder",
+          "when": "explorerResourceIsFolder",
+          "group": "navigation@90"
+        }
+      ],
+      "editor/title/context": [
+        {
+          "command": "transcribe.transcribeFile",
+          "when": "resourceExtname in transcribe.extensions",
+          "group": "navigation@90"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "Transcribe",
+      "properties": {
+        "transcribe.samplesFolder": {
+          "type": "string",
+          "default": "samples",
+          "markdownDescription": "The folder, relative to the workspace, whose programs the Transcribe sidebar lists as samples."
+        },
+        "transcribe.typingFolder": {
+          "type": "string",
+          "default": "transcriptions",
+          "markdownDescription": "The folder, relative to the workspace, where the file you type each sample into is kept. A sample's file keeps its path under the samples folder, so typing it again picks up where you left off."
+        },
+        "transcribe.autocomplete": {
+          "type": "boolean",
+          "default": false,
+          "markdownDescription": "Suggestions and inline completions in the file you type in. They are words from your open files, the sample's included once it is open, since no language server reads the file you type in. Brackets and quotes are never closed for you, as the check would read them as typed. While this is on, Transcribe sets `editor.quickSuggestions`, `editor.suggestOnTriggerCharacters`, `editor.wordBasedSuggestions`, `editor.parameterHints.enabled` and `editor.inlineSuggest.enabled` for its typing languages in your user settings, and it takes them out again when it is off."
+        }
+      }
+    },
+    "languages": [
+      {
+        "id": "python-transcription",
+        "aliases": [
+          "Python (Transcribing)"
+        ],
+        "configuration": "./languages/python.json"
+      },
+      {
+        "id": "javascript-transcription",
+        "aliases": [
+          "JavaScript (Transcribing)"
+        ],
+        "configuration": "./languages/javascript.json"
+      },
+      {
+        "id": "typescript-transcription",
+        "aliases": [
+          "TypeScript (Transcribing)"
+        ],
+        "configuration": "./languages/typescript.json"
+      },
+      {
+        "id": "rust-transcription",
+        "aliases": [
+          "Rust (Transcribing)"
+        ],
+        "configuration": "./languages/rust.json"
+      },
+      {
+        "id": "go-transcription",
+        "aliases": [
+          "Go (Transcribing)"
+        ],
+        "configuration": "./languages/go.json"
+      },
+      {
+        "id": "lua-transcription",
+        "aliases": [
+          "Lua (Transcribing)"
+        ],
+        "configuration": "./languages/lua.json"
+      },
+      {
+        "id": "clojure-transcription",
+        "aliases": [
+          "Clojure (Transcribing)"
+        ],
+        "configuration": "./languages/clojure.json"
+      },
+      {
+        "id": "ocaml-transcription",
+        "aliases": [
+          "OCaml (Transcribing)"
+        ],
+        "configuration": "./languages/ocaml.json"
+      }
+    ],
+    "typescriptServerPlugins": [
+      {
+        "name": "transcribe-typescript-plugin",
+        "enableForWorkspaceTypeScriptVersions": true,
+        "languages": [
+          "javascript-transcription",
+          "typescript-transcription"
+        ]
+      }
+    ],
+    "grammars": [
+      {
+        "language": "python-transcription",
+        "scopeName": "source.python.transcription",
+        "path": "./syntaxes/python-transcription.tmLanguage.json"
+      },
+      {
+        "language": "javascript-transcription",
+        "scopeName": "source.js.transcription",
+        "path": "./syntaxes/javascript-transcription.tmLanguage.json"
+      },
+      {
+        "language": "typescript-transcription",
+        "scopeName": "source.ts.transcription",
+        "path": "./syntaxes/typescript-transcription.tmLanguage.json"
+      },
+      {
+        "language": "rust-transcription",
+        "scopeName": "source.rust.transcription",
+        "path": "./syntaxes/rust-transcription.tmLanguage.json"
+      },
+      {
+        "language": "go-transcription",
+        "scopeName": "source.go.transcription",
+        "path": "./syntaxes/go-transcription.tmLanguage.json"
+      },
+      {
+        "language": "lua-transcription",
+        "scopeName": "source.lua.transcription",
+        "path": "./syntaxes/lua-transcription.tmLanguage.json"
+      },
+      {
+        "language": "clojure-transcription",
+        "scopeName": "source.clojure.transcription",
+        "path": "./syntaxes/clojure-transcription.tmLanguage.json"
+      },
+      {
+        "language": "ocaml-transcription",
+        "scopeName": "source.ocaml.transcription",
+        "path": "./syntaxes/ocaml-transcription.tmLanguage.json"
+      }
+    ],
+    "configurationDefaults": {
+      "[python-transcription][javascript-transcription][typescript-transcription][rust-transcription][go-transcription][lua-transcription][clojure-transcription][ocaml-transcription]": {
+        "editor.autoClosingBrackets": "never",
+        "editor.autoClosingQuotes": "never",
+        "editor.autoClosingDelete": "never",
+        "editor.autoClosingOvertype": "never",
+        "editor.autoSurround": "never",
+        "editor.quickSuggestions": {
+          "other": "off",
+          "comments": "off",
+          "strings": "off"
+        },
+        "editor.suggestOnTriggerCharacters": false,
+        "editor.wordBasedSuggestions": "off",
+        "editor.parameterHints.enabled": false,
+        "editor.inlineSuggest.enabled": false,
+        "editor.detectIndentation": false,
+        "editor.glyphMargin": true
+      },
+      "[python-transcription]": {
+        "editor.tabSize": 4,
+        "editor.insertSpaces": true
+      },
+      "[javascript-transcription]": {
+        "editor.tabSize": 2,
+        "editor.insertSpaces": true
+      },
+      "[typescript-transcription]": {
+        "editor.tabSize": 2,
+        "editor.insertSpaces": true
+      },
+      "[rust-transcription]": {
+        "editor.tabSize": 4,
+        "editor.insertSpaces": true
+      },
+      "[go-transcription]": {
+        "editor.tabSize": 4,
+        "editor.insertSpaces": false
+      },
+      "[lua-transcription]": {
+        "editor.tabSize": 2,
+        "editor.insertSpaces": true
+      },
+      "[clojure-transcription]": {
+        "editor.tabSize": 2,
+        "editor.insertSpaces": true
+      },
+      "[ocaml-transcription]": {
+        "editor.tabSize": 2,
+        "editor.insertSpaces": true
+      }
+    },
+    "keybindings": [
+      {
+        "command": "transcribe.switchFile",
+        "key": "ctrl+alt+o",
+        "mac": "ctrl+cmd+o",
+        "when": "transcribe.active"
+      },
+      {
+        "command": "transcribe.nextInQueue",
+        "key": "ctrl+alt+]",
+        "mac": "ctrl+cmd+]",
+        "when": "transcribe.queued"
+      },
+      {
+        "command": "transcribe.previousInQueue",
+        "key": "ctrl+alt+[",
+        "mac": "ctrl+cmd+[",
+        "when": "transcribe.queued"
+      }
+    ]
+  },
+  "scripts": {
+    "build": "node esbuild.config.mjs production",
+    "dev": "node esbuild.config.mjs",
+    "check": "tsc --noEmit",
+    "test": "rm -rf build-test && node esbuild.config.mjs test && node --test \"build-test/**/*.test.mjs\"",
+    "test:e2e": "node esbuild.config.mjs production && node esbuild.config.mjs e2e && vscode-test",
+    "package": "node esbuild.config.mjs production && vsce package --allow-missing-repository --skip-license --out transcribe.vsix"
+  },
+  "dependencies": {
+    "transcribe-typescript-plugin": "file:typescript-plugin"
+  },
+  "devDependencies": {
+    "@types/mocha": "^10.0.10",
+    "@types/node": "^22.0.0",
+    "@types/three": "^0.187.0",
+    "@types/vscode": "~1.100.0",
+    "@vscode/test-cli": "^0.0.15",
+    "@vscode/test-electron": "^3.1.0",
+    "@vscode/vsce": "^3.9.1",
+    "esbuild": "^0.25.0",
+    "mocha": "^11.0.0",
+    "p5": "^2.4.0",
+    "p5-v1": "npm:p5@^1.11.13",
+    "typescript": "^5.6.0"
+  }
+}

@@ -1,0 +1,11 @@
+node_modules/
+dist/
+dist-test/
+build-test/
+.vscode-test/
+*.vsix
+typescript-plugin/index.js
+.DS_Store
+
+# The end-to-end fixture's stand-in for three.js.
+!test/fixture/node_modules/

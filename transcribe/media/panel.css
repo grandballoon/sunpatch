@@ -1,0 +1,496 @@
+/* The Transcribe sidebar (src/webview/panel.ts). Everything is drawn in the
+   theme's own colours, through VS Code's CSS variables: the picker, a list
+   of samples under a search bar; a folder's files, to tick the ones to type;
+   and the sample, line by line, under how the typing is going and where it
+   is in the queue. Lines typed are ticked and dimmed, the line to type now
+   is tinted, and a mistake turns its line red. */
+
+* { box-sizing: border-box; }
+
+html, body { height: 100%; }
+
+body {
+  margin: 0;
+  padding: 0;
+  color: var(--vscode-foreground);
+  font-family: var(--vscode-font-family);
+  font-size: var(--vscode-font-size);
+  overflow: hidden;
+}
+
+[hidden] { display: none !important; }
+
+button {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+button:focus-visible,
+#code:focus-visible {
+  outline: 1px solid var(--vscode-focusBorder);
+  outline-offset: -1px;
+}
+
+button.link {
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--vscode-textLink-foreground);
+  text-align: left;
+}
+
+button.link:hover { color: var(--vscode-textLink-activeForeground); text-decoration: underline; }
+
+button.secondary {
+  padding: 4px 12px;
+  border: 1px solid var(--vscode-button-border, transparent);
+  border-radius: 2px;
+  background: var(--vscode-button-secondaryBackground);
+  color: var(--vscode-button-secondaryForeground);
+  line-height: 18px;
+}
+
+button.secondary:hover { background: var(--vscode-button-secondaryHoverBackground); }
+
+button.primary {
+  padding: 4px 14px;
+  border: 1px solid var(--vscode-button-border, transparent);
+  border-radius: 2px;
+  background: var(--vscode-button-background);
+  color: var(--vscode-button-foreground);
+  line-height: 18px;
+}
+
+button.primary:hover { background: var(--vscode-button-hoverBackground); }
+
+button:disabled {
+  opacity: 0.4;
+  cursor: default;
+  pointer-events: none;
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* A sample's or a folder's name, under the folder it is in. */
+.header {
+  flex: none;
+  padding: 10px 20px 0;
+  min-width: 0;
+}
+
+.crumb,
+.title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.crumb {
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--vscode-descriptionForeground);
+}
+
+.title { font-weight: 600; line-height: 1.6; }
+
+code {
+  font-family: var(--vscode-editor-font-family);
+  font-size: 0.95em;
+}
+
+/* ---- The picker ---- */
+
+#picker {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+#back-to-sample {
+  flex: none;
+  margin: 10px 20px 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#search-field {
+  flex: none;
+  margin: 10px 20px 6px;
+}
+
+#search {
+  width: 100%;
+  height: 26px;
+  padding: 3px 6px;
+  border: 1px solid var(--vscode-input-border, transparent);
+  border-radius: 2px;
+  outline: none;
+  background: var(--vscode-input-background);
+  color: var(--vscode-input-foreground);
+  font: inherit;
+}
+
+#search:focus { border-color: var(--vscode-focusBorder); }
+#search::placeholder { color: var(--vscode-input-placeholderForeground); }
+
+#list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 2px 12px 12px;
+}
+
+#list section + section { margin-top: 12px; }
+
+#list h3 {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 6px 8px 4px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--vscode-descriptionForeground);
+}
+
+#list h3 .heading-text {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Shown on the heading under the pointer or the keyboard, as VS Code's own
+   lists show their actions. */
+.folder-button {
+  flex: none;
+  padding: 0;
+  border: none;
+  background: none;
+  font-size: 11px;
+  font-weight: normal;
+  letter-spacing: normal;
+  text-transform: none;
+  color: var(--vscode-textLink-foreground);
+  opacity: 0;
+}
+
+#list section:hover .folder-button,
+.folder-button:focus-visible { opacity: 1; }
+
+.folder-button:hover { color: var(--vscode-textLink-activeForeground); text-decoration: underline; }
+
+#list ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pick {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  width: 100%;
+  padding: 5px 8px;
+  border: none;
+  border-radius: 3px;
+  background: none;
+  text-align: left;
+}
+
+.pick:hover { background: var(--vscode-list-hoverBackground); }
+
+.pick[aria-current] {
+  background: var(--vscode-list-inactiveSelectionBackground);
+  color: var(--vscode-list-inactiveSelectionForeground, inherit);
+}
+
+.pick-title { line-height: 1.4; }
+
+.pick-detail {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.92em;
+  color: var(--vscode-descriptionForeground);
+}
+
+.pick-detail:empty { display: none; }
+
+.empty {
+  margin: 16px 8px;
+  line-height: 1.5;
+  color: var(--vscode-descriptionForeground);
+}
+
+#choose-file {
+  flex: none;
+  margin: 8px 20px 14px;
+}
+
+/* ---- The sample ---- */
+
+#sample {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+/* Where the sample is in the queue: back, which file of how many, on, and
+   an end to the queue. */
+#queue {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin: 8px 14px 0;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--vscode-sideBarSectionHeader-border, var(--vscode-editorWidget-border, rgba(128, 128, 128, 0.3)));
+}
+
+#queue .icon {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: none;
+  border-radius: 3px;
+  background: none;
+  font-size: 16px;
+  line-height: 20px;
+}
+
+#queue .icon:hover { background: var(--vscode-toolbar-hoverBackground, var(--vscode-list-hoverBackground)); }
+
+#queue-end { margin-left: 4px; }
+
+#queue .where {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 6px;
+  padding: 2px 4px;
+  border: none;
+  border-radius: 3px;
+  background: none;
+}
+
+#queue .where:hover { background: var(--vscode-toolbar-hoverBackground, var(--vscode-list-hoverBackground)); }
+
+.queue-count { flex: none; font-variant-numeric: tabular-nums; }
+
+.queue-folder {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--vscode-descriptionForeground);
+}
+
+#status {
+  flex: none;
+  margin: 8px 20px 10px;
+  padding: 8px 10px 10px;
+  border-left: 3px solid var(--vscode-progressBar-background);
+  border-radius: 2px;
+  background: var(--vscode-textBlockQuote-background);
+}
+
+#status[data-state="error"] {
+  border-left-color: var(--vscode-editorError-foreground);
+  background: var(--vscode-inputValidation-errorBackground, var(--vscode-textBlockQuote-background));
+}
+
+#status[data-state="done"] { border-left-color: var(--vscode-testing-iconPassed, var(--vscode-charts-green)); }
+
+#message {
+  margin: 0 0 8px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+#meter {
+  height: 3px;
+  border-radius: 2px;
+  background: var(--vscode-editorWidget-border, rgba(128, 128, 128, 0.3));
+  overflow: hidden;
+}
+
+#meter-fill {
+  height: 100%;
+  width: 0;
+  background: var(--vscode-progressBar-background);
+  transition: width 0.2s ease-out;
+}
+
+#status[data-state="error"] #meter-fill { background: var(--vscode-editorError-foreground); }
+#status[data-state="done"] #meter-fill { background: var(--vscode-testing-iconPassed, var(--vscode-charts-green)); }
+
+#done-actions { margin-top: 10px; }
+
+#done-actions:not(:has(button:not([hidden]))) { display: none; }
+
+/* ---- A folder's files ---- */
+
+#folder {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.hint {
+  flex: none;
+  margin: 6px 20px 8px;
+  line-height: 1.45;
+  color: var(--vscode-descriptionForeground);
+}
+
+#folder-bulk {
+  flex: none;
+  display: flex;
+  gap: 6px;
+  margin: 0 20px 6px;
+  color: var(--vscode-descriptionForeground);
+}
+
+#folder-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  margin: 0;
+  padding: 0 12px 8px;
+  list-style: none;
+}
+
+.entry label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 8px;
+  border-radius: 3px;
+  cursor: pointer;
+}
+
+.entry label:hover { background: var(--vscode-list-hoverBackground); }
+
+.entry input {
+  flex: none;
+  margin: 0;
+  accent-color: var(--vscode-button-background);
+  cursor: inherit;
+}
+
+.entry input:disabled + .entry-path { color: var(--vscode-descriptionForeground); }
+.entry input:disabled ~ * { cursor: default; }
+.entry:has(input:disabled) label { cursor: default; }
+
+.entry-path {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.entry-dir { color: var(--vscode-descriptionForeground); }
+
+.entry-tag {
+  flex: none;
+  font-size: 0.92em;
+  color: var(--vscode-descriptionForeground);
+}
+
+.entry[data-action="type"] .entry-tag { color: var(--vscode-testing-iconPassed, var(--vscode-charts-green)); }
+
+#folder-actions {
+  flex: none;
+  padding: 10px 20px 14px;
+  border-top: 1px solid var(--vscode-sideBarSectionHeader-border, var(--vscode-editorWidget-border, rgba(128, 128, 128, 0.3)));
+}
+
+#folder-summary { margin: 0 0 8px; }
+
+/* The sample's lines. Each is its number, with a tick once it is typed,
+   and its code; the code keeps its spacing, and long lines scroll. */
+#code {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 2px 0 16px;
+  font-family: var(--vscode-editor-font-family);
+  font-size: var(--vscode-editor-font-size);
+  font-weight: var(--vscode-editor-font-weight);
+  line-height: 1.5;
+}
+
+.line {
+  display: flex;
+  min-width: max-content;
+  padding-right: 12px;
+}
+
+.number {
+  position: sticky;
+  left: 0;
+  flex: none;
+  width: 4.2em;
+  padding-right: 1.4em;
+  text-align: right;
+  color: var(--vscode-editorLineNumber-foreground);
+  background: var(--vscode-sideBar-background);
+  user-select: none;
+}
+
+.text { white-space: pre; }
+
+.line[data-state="done"] .text { opacity: 0.55; }
+
+.line[data-state="done"] .number {
+  color: var(--vscode-testing-iconPassed, var(--vscode-charts-green));
+}
+
+.line[data-state="done"] .number::after {
+  content: "✓";
+  position: absolute;
+  right: 0.35em;
+}
+
+.line[data-state="note"] .text { opacity: 0.7; }
+
+.line[data-state="current"],
+.line[data-state="current"] .number {
+  background: var(--vscode-editor-lineHighlightBackground, var(--vscode-list-hoverBackground));
+}
+
+.line[data-state="current"] .number { color: var(--vscode-editorLineNumber-activeForeground); }
+
+.line[data-state="error"],
+.line[data-state="error"] .number {
+  background: var(--vscode-inputValidation-errorBackground, rgba(255, 0, 0, 0.12));
+}
+
+.line[data-state="error"] .number { color: var(--vscode-editorError-foreground); }
+
+/* A light Python highlighter (view.ts highlightLines), in the theme's colours
+   for the debugger's values, which are the nearest a webview can reach to
+   the editor's own. */
+.t-keyword { color: var(--vscode-debugTokenExpression-name, #c586c0); }
+.t-constant { color: var(--vscode-debugTokenExpression-boolean, #569cd6); }
+.t-string { color: var(--vscode-debugTokenExpression-string, #ce9178); }
+.t-number { color: var(--vscode-debugTokenExpression-number, #b5cea8); }
+.t-comment { color: var(--vscode-descriptionForeground); font-style: italic; }
+.t-function,
+.t-builtin { color: var(--vscode-symbolIcon-functionForeground, #dcdcaa); }
+.t-class { color: var(--vscode-symbolIcon-classForeground, #4ec9b0); }

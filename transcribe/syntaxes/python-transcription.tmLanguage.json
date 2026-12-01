@@ -1,0 +1,9 @@
+{
+  "$comment": "The file being typed is Python, coloured as Python. It has a language of its own only so that the editor's typing aids can be turned off for it (see configurationDefaults in package.json).",
+  "scopeName": "source.python.transcription",
+  "patterns": [
+    {
+      "include": "source.python"
+    }
+  ]
+}

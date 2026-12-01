@@ -1,0 +1,7 @@
+{
+  "name": "transcribe-typescript-plugin",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Transcribe's TypeScript server plugin: built from src/typeScriptPlugin.ts into index.js. VS Code's TypeScript server loads it from node_modules, where npm links this folder.",
+  "main": "index.js"
+}

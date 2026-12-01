@@ -1,0 +1,9 @@
+{
+  "$comment": "The file being typed is TypeScript, coloured as TypeScript. It has a language of its own only so that the editor's typing aids can be turned off for it (see configurationDefaults in package.json).",
+  "scopeName": "source.ts.transcription",
+  "patterns": [
+    {
+      "include": "source.ts"
+    }
+  ]
+}

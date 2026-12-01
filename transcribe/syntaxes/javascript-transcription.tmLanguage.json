@@ -1,0 +1,9 @@
+{
+  "$comment": "The file being typed is JavaScript, coloured as JavaScript. It has a language of its own only so that the editor's typing aids can be turned off for it (see configurationDefaults in package.json).",
+  "scopeName": "source.js.transcription",
+  "patterns": [
+    {
+      "include": "source.js"
+    }
+  ]
+}
