@@ -404,7 +404,7 @@
     "check": "tsc --noEmit",
     "test": "rm -rf build-test && node esbuild.config.mjs test && node --test \"build-test/**/*.test.mjs\"",
     "test:e2e": "node esbuild.config.mjs production && node esbuild.config.mjs e2e && vscode-test",
-    "package": "node esbuild.config.mjs production && vsce package --allow-missing-repository --skip-license --out transcribe.vsix"
+    "package": "node esbuild.config.mjs production && vsce package --follow-symlinks --allow-missing-repository --skip-license --out transcribe.vsix"
   },
   "dependencies": {
     "transcribe-typescript-plugin": "file:typescript-plugin"

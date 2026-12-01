@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -76,7 +77,16 @@ test('the plugin is a dependency, so npm links it where the server looks, and vs
   const pkg = JSON.parse(readFileSync(join(process.cwd(), 'package.json'), 'utf8'));
   assert.deepEqual(pkg.dependencies, { [PLUGIN_NAME]: 'file:typescript-plugin' });
   assert.ok(!/--no-dependencies/.test(pkg.scripts.package), 'vsce packs dependencies');
+  // npm links the plugin's folder, so vsce must follow the link to pack what is in it.
+  assert.match(pkg.scripts.package, /vsce package --follow-symlinks /);
   const plugin = JSON.parse(readFileSync(join(process.cwd(), 'typescript-plugin', 'package.json'), 'utf8'));
   assert.equal(plugin.name, PLUGIN_NAME);
   assert.match(readFileSync(join(process.cwd(), '.vscodeignore'), 'utf8'), new RegExp(`^!node_modules/${PLUGIN_NAME}/\\*\\*$`, 'm'));
+});
+
+test('vsce, as the package script runs it, packs the plugin', () => {
+  const vsce = join(process.cwd(), 'node_modules', '.bin', 'vsce');
+  const packed = execFileSync(vsce, ['ls', '--follow-symlinks'], { encoding: 'utf8' }).split('\n');
+  assert.ok(packed.includes(`node_modules/${PLUGIN_NAME}/package.json`), packed.join('\n'));
+  assert.ok(packed.includes(`node_modules/${PLUGIN_NAME}/index.js`), 'built before the tests, as every build builds it');
 });
