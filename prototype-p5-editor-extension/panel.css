@@ -1,0 +1,332 @@
+:root {
+  color-scheme: light dark;
+  --bg: #ffffff;
+  --fg: #1d1f24;
+  --muted: #6b7079;
+  --done: #2e9d57;
+  --current: rgba(237, 34, 93, 0.12);
+  --error: #e0443e;
+  --rule: #d9dbe0;
+  --code: ui-monospace, 'SF Mono', Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #1b1d22;
+    --fg: #e4e6ea;
+    --muted: #8d929b;
+    --current: rgba(237, 34, 93, 0.22);
+    --rule: #33363d;
+  }
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  padding: 12px;
+  background: var(--bg);
+  color: var(--fg);
+  font: 13px/1.45 system-ui, sans-serif;
+}
+select,
+textarea {
+  width: 100%;
+  font: inherit;
+}
+textarea {
+  margin-top: 6px;
+  height: 120px;
+  font-family: var(--code);
+  font-size: 12px;
+}
+#message {
+  margin: 10px 0 6px;
+  min-height: 1.45em;
+}
+#message.error {
+  color: var(--error);
+}
+#message.done {
+  color: var(--done);
+}
+.bar {
+  height: 4px;
+  background: var(--rule);
+  border-radius: 2px;
+  overflow: hidden;
+}
+#progress {
+  height: 100%;
+  width: 0;
+  background: var(--done);
+}
+#lines {
+  margin: 10px 0;
+  padding: 0;
+  list-style: none;
+  font-family: var(--code);
+  font-size: 12px;
+  white-space: pre;
+  overflow-x: auto;
+}
+#lines li {
+  padding: 0 4px 0 18px;
+  position: relative;
+  min-height: 1.45em;
+}
+#lines li.done::before {
+  content: '✓';
+  position: absolute;
+  left: 3px;
+  color: var(--done);
+}
+#lines li.todo,
+#lines li.note {
+  color: var(--muted);
+}
+#lines li.current {
+  background: var(--current);
+}
+#lines li.current.error {
+  background: color-mix(in srgb, var(--error) 18%, transparent);
+}
+#diagnostics {
+  border-top: 1px solid var(--rule);
+  padding-top: 6px;
+  color: var(--muted);
+  font-size: 12px;
+}
+dl {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 2px 10px;
+  margin: 6px 0 0;
+}
+dt {
+  font-weight: 600;
+}
+dd {
+  margin: 0;
+  font-family: var(--code);
+  overflow-wrap: anywhere;
+}
+.row {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.row input {
+  flex: 1;
+  min-width: 0;
+  font: inherit;
+}
+button {
+  font: inherit;
+}
+button.quiet {
+  background: none;
+  border: none;
+  color: var(--muted);
+  cursor: pointer;
+  padding: 0;
+}
+.target-row {
+  justify-content: space-between;
+  margin: 6px 0;
+  color: var(--muted);
+}
+.target-row:has(#target:empty) {
+  display: none;
+}
+#files {
+  list-style: none;
+  margin: 10px 0 0;
+  padding: 0;
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+}
+#files:empty {
+  display: none;
+}
+#files li {
+  display: grid;
+  grid-template-columns: 1.2em 1fr auto;
+  gap: 6px;
+  padding: 3px 8px;
+  cursor: pointer;
+  font-family: var(--code);
+  font-size: 12px;
+}
+#files li + li {
+  border-top: 1px solid var(--rule);
+}
+#files li.focused {
+  background: var(--current);
+}
+#files .note {
+  color: var(--muted);
+}
+#files .done .icon {
+  color: var(--done);
+}
+#files .error .icon,
+#files .extra .icon,
+#files .extra .path {
+  color: var(--error);
+}
+#files .missing,
+#files .empty {
+  color: var(--muted);
+}
+#detail p {
+  margin: 10px 0 6px;
+}
+#detail p.error {
+  color: var(--error);
+}
+#detail pre {
+  margin: 6px 0;
+  padding: 6px 8px;
+  max-height: 260px;
+  overflow: auto;
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+  font-family: var(--code);
+  font-size: 12px;
+}
+#detail a {
+  color: inherit;
+}
+#choose {
+  margin-bottom: 10px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--rule);
+}
+/* With nothing being copied, the chooser is all there is: it stays open. */
+#choose.idle > summary {
+  display: none;
+}
+#choose > summary {
+  cursor: pointer;
+  color: var(--muted);
+  font-size: 12px;
+  user-select: none;
+}
+#choose[open]:not(.idle) > summary {
+  margin-bottom: 8px;
+}
+#link-row,
+#sample-box {
+  margin-top: 8px;
+}
+#blank-hint {
+  width: 100%;
+  margin-bottom: 8px;
+}
+.tab-actions {
+  display: flex;
+  gap: 6px;
+}
+.tab-actions button {
+  flex: 1;
+  margin-bottom: 8px;
+}
+.tab-actions:not(:has(button:not([hidden]))) {
+  display: none;
+}
+#choose h2 {
+  margin: 0 0 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+}
+#pins-box {
+  margin-bottom: 10px;
+}
+.sketch-list .unpin {
+  flex: none;
+  font-size: 15px;
+  line-height: 1;
+}
+.sketch-list .unpin:hover {
+  color: var(--error);
+}
+.sketch-list li .name {
+  flex: 1;
+}
+.quiet-text {
+  margin: 4px 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+.quiet-text:empty {
+  display: none;
+}
+#filter {
+  width: 100%;
+  margin: 4px 0;
+  font: inherit;
+}
+.sketch-list {
+  list-style: none;
+  margin: 4px 0 0;
+  padding: 0;
+  max-height: 240px;
+  overflow-y: auto;
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+}
+.sketch-list:empty {
+  display: none;
+}
+.sketch-list li {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 3px 8px;
+  cursor: pointer;
+}
+.sketch-list li + li {
+  border-top: 1px solid var(--rule);
+}
+.sketch-list li:hover {
+  background: var(--current);
+}
+.sketch-list li.current {
+  background: var(--current);
+}
+.sketch-list li.none {
+  cursor: default;
+  color: var(--muted);
+}
+.sketch-list li.none:hover {
+  background: none;
+}
+.sketch-list .name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sketch-list .note {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  flex: none;
+}
+.target-row button + button {
+  margin-left: 10px;
+}
+#token-box {
+  margin: 6px 0 10px;
+  padding: 8px;
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+}
+#token-box[hidden] {
+  display: none;
+}
+#token-box .quiet-text {
+  margin: 0 0 6px;
+}
+#token-box a {
+  color: inherit;
+}

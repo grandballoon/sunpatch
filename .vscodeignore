@@ -1,0 +1,12 @@
+**
+!dist/extension.js
+!dist/panel.js
+!dist/p5.min.js
+!dist/p5-v1.min.js
+!dist/p5.license.txt
+!node_modules/transcribe-typescript-plugin/**
+!media/**
+!syntaxes/**
+!languages/**
+!package.json
+!README.md

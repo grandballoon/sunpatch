@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Transcribe (prototype)</title>
+    <link rel="stylesheet" href="panel.css" />
+  </head>
+  <body>
+    <header>
+      <div class="tab-actions">
+        <button id="copy-tab" hidden>Copy the sketch in this tab</button>
+        <button id="pin" hidden>Pin this sketch</button>
+      </div>
+      <p id="pin-status" class="quiet-text"></p>
+      <div id="token-box" hidden>
+        <p class="quiet-text">OpenProcessing lets only its members read its sketches, each with a token of their own. <a id="token-page" target="_blank" rel="noreferrer">Make one under Account settings</a>, then paste it here. It is kept in this browser only.</p>
+        <div class="row">
+          <input id="token" type="password" placeholder="OpenProcessing API token" spellcheck="false" autocomplete="off" />
+          <button id="token-save">Save</button>
+        </div>
+      </div>
+      <div class="row target-row">
+        <span id="target"></span>
+        <span>
+          <button id="blank" class="quiet" hidden>Open a blank sketch</button>
+          <button id="clear" class="quiet" hidden>Stop</button>
+        </span>
+      </div>
+      <details id="choose" open>
+        <summary id="choose-summary">Choose another sketch</summary>
+        <div id="pins-box" hidden>
+          <h2>Pinned</h2>
+          <ul id="pins" class="sketch-list"></ul>
+        </div>
+        <div class="row">
+          <input id="user" type="text" placeholder="Username, as p5 for the examples" spellcheck="false" />
+          <button id="show">Show sketches</button>
+        </div>
+        <p id="book-status" class="quiet-text"></p>
+        <input id="filter" type="search" placeholder="Filter by name" spellcheck="false" hidden />
+        <ul id="sketches" class="sketch-list"></ul>
+        <div class="row" id="link-row">
+          <input id="link" type="url" placeholder="Link to a sketch at editor.p5js.org or openprocessing.org" spellcheck="false" />
+          <button id="load">Load</button>
+        </div>
+        <div id="sample-box">
+          <select id="sample"></select>
+          <textarea id="paste" placeholder="Paste a sample to type" hidden></textarea>
+        </div>
+      </details>
+    </header>
+    <p id="message"></p>
+    <button id="blank-hint" hidden>Open a blank sketch in this tab</button>
+    <div class="bar"><div id="progress"></div></div>
+    <ul id="files"></ul>
+    <div id="detail"></div>
+    <ol id="lines"></ol>
+    <details id="diagnostics">
+      <summary>Diagnostics</summary>
+      <dl id="diag"></dl>
+    </details>
+    <script src="panel.js"></script>
+  </body>
+</html>

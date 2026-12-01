@@ -1,0 +1,9 @@
+{
+  "$comment": "The file being typed is Lua, coloured as Lua. It has a language of its own only so that the editor's typing aids can be turned off for it (see configurationDefaults in package.json).",
+  "scopeName": "source.lua.transcription",
+  "patterns": [
+    {
+      "include": "source.lua"
+    }
+  ]
+}

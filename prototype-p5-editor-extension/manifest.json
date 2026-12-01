@@ -1,0 +1,24 @@
+{
+  "manifest_version": 3,
+  "name": "Transcribe for p5.js (PROTOTYPE)",
+  "version": "0.0.1",
+  "description": "Throwaway prototype: type a p5.js sketch, from the editor or OpenProcessing, into editor.p5js.org with each mistake pointed out.",
+  "permissions": ["sidePanel", "storage"],
+  "host_permissions": ["https://editor.p5js.org/*", "https://openprocessing.org/*"],
+  "background": { "service_worker": "background.js" },
+  "action": { "default_title": "Transcribe" },
+  "side_panel": { "default_path": "panel.html" },
+  "content_scripts": [
+    {
+      "matches": ["https://editor.p5js.org/*"],
+      "js": ["bridge.js"],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": ["https://editor.p5js.org/*"],
+      "js": ["page.js"],
+      "world": "MAIN",
+      "run_at": "document_idle"
+    }
+  ]
+}
